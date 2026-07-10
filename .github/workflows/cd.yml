@@ -24,7 +24,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Log in to registry
         uses: docker/login-action@v3
@@ -48,7 +48,7 @@ jobs:
     needs: build-and-push
     environment: ${{ github.event.inputs.environment || 'staging' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify rollback plan exists
         run: |
@@ -77,6 +77,6 @@ jobs:
     if: failure()
     needs: deploy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Notify on failure
         run: echo "Deployment failed — trigger scripts/backup.sh restore path manually or via ops runbook."
