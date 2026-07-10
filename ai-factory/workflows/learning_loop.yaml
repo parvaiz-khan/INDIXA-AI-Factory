@@ -1,0 +1,48 @@
+name: learning_loop
+description: >
+  Continuous-improvement loop run by AI Learning Engine on a recurring schedule.
+trigger: schedule
+schedule: "0 */6 * * *"   # every 6 hours
+
+steps:
+  - id: ingest_events
+    agent: ai-learning-engine
+    input: ai_learning_events (unapplied)
+    output: pattern_clusters
+
+  - id: analyze_patterns
+    agent: ai-learning-engine
+    input: pattern_clusters
+    output: findings
+    detects: [recurring_errors, success_patterns, prompt_drift, rule_gaps]
+
+  - id: propose_changes
+    agent: ai-learning-engine
+    input: findings
+    output: change_proposals
+    targets: [ai-factory/rules, ai-factory/prompts, ai-factory/workflows]
+
+  - id: review_proposals
+    agent: ai-cto
+    input: change_proposals
+    output: review_decision
+    escalate_to: ai-ceo
+    condition: change_proposals.scope == "strategic"
+
+  - id: apply_approved_changes
+    agent: ai-learning-engine
+    input: review_decision
+    output: applied_changes
+    condition: review_decision.approved == true
+
+  - id: prune_memory
+    agent: ai-learning-engine
+    input: applied_changes
+    output: memory_prune_report
+
+  - id: publish_report
+    agent: ai-learning-engine
+    output: ai-factory/reports/learning_report_{{timestamp}}.md
+
+on_success:
+  notify: [ai-ceo, ai-cto]

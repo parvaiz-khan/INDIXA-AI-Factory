@@ -1,0 +1,35 @@
+name: task_quality_rubric
+description: >
+  Scoring rubric applied by ai-learning-engine (and optionally ai-qa-engineer) to
+  completed ai_task_runs, stored in the ai_evaluations table.
+version: "1.0.0"
+
+criteria:
+  - key: correctness
+    weight: 0.35
+    description: Output satisfies the stated acceptance criteria without defects.
+
+  - key: rule_compliance
+    weight: 0.20
+    description: Followed PROJECT_RULES.md (security, testing, documentation, rollback).
+
+  - key: scope_discipline
+    weight: 0.15
+    description: Stayed within decision rights; escalated appropriately instead of overreaching.
+
+  - key: efficiency
+    weight: 0.10
+    description: Reasonable resource/token/time usage for the task complexity.
+
+  - key: documentation_quality
+    weight: 0.10
+    description: Output is clearly explained and artifacts are easy for the next agent to consume.
+
+  - key: learning_signal_quality
+    weight: 0.10
+    description: Emitted ai_learning_events are specific and actionable, not generic.
+
+scoring:
+  scale: 0-100
+  pass_threshold: 70
+  auto_flag_below: 50   # triggers an ai-learning-engine deep-dive review

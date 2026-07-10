@@ -1,0 +1,58 @@
+name: release_pipeline
+description: >
+  CI/CD release workflow mirroring .github/workflows/cd.yml at the AI Factory level,
+  so agent-driven releases follow the same gates as human-driven ones.
+trigger: merge_to_main | manual
+
+steps:
+  - id: lint
+    agent: ai-devops-engineer
+    action: run_lint
+    blocking: true
+
+  - id: unit_tests
+    agent: ai-qa-engineer
+    action: run_unit_tests
+    blocking: true
+
+  - id: integration_tests
+    agent: ai-qa-engineer
+    action: run_integration_tests
+    blocking: true
+
+  - id: security_scan
+    agent: ai-security-engineer
+    action: run_dependency_and_container_scan
+    blocking: true
+
+  - id: build_images
+    agent: ai-devops-engineer
+    action: docker_build_and_push
+    requires: [lint, unit_tests, integration_tests, security_scan]
+
+  - id: verify_rollback_plan
+    agent: ai-devops-engineer
+    action: confirm_rollback_path_exists
+    blocking: true
+
+  - id: deploy
+    agent: ai-devops-engineer
+    action: deploy_to_target_environment
+    requires: [build_images, verify_rollback_plan]
+
+  - id: post_deploy_healthcheck
+    agent: ai-devops-engineer
+    action: verify_service_health
+    on_failure: trigger_rollback
+
+  - id: update_changelog
+    agent: ai-documentation-engineer
+    action: append_changelog_entry
+
+on_failure:
+  action: rollback
+  notify: [ai-coo, ai-owner-assistant]
+
+on_success:
+  notify: [ai-ceo, ai-coo]
+  emit_learning_event: true

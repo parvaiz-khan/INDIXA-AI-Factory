@@ -1,0 +1,74 @@
+name: feature_development
+description: >
+  End-to-end workflow for taking a feature from requirement to deployed, documented,
+  monitored release.
+trigger: manual | roadmap_item_promoted
+
+steps:
+  - id: define_requirements
+    agent: ai-product-manager
+    output: feature_spec
+
+  - id: design_architecture
+    agent: ai-architect
+    input: feature_spec
+    output: architecture_spec
+    approval_required_from: ai-cto
+
+  - id: implement_backend
+    agent: ai-backend-engineer
+    input: architecture_spec
+    output: backend_change
+    parallel_with: [implement_frontend, implement_mobile, implement_schema]
+
+  - id: implement_frontend
+    agent: ai-frontend-engineer
+    input: architecture_spec
+    output: frontend_change
+
+  - id: implement_mobile
+    agent: ai-flutter-engineer
+    input: architecture_spec
+    output: mobile_change
+    condition: feature_spec.requires_mobile == true
+
+  - id: implement_schema
+    agent: ai-database-engineer
+    input: architecture_spec
+    output: migration_change
+
+  - id: security_review
+    agent: ai-security-engineer
+    input: [backend_change, frontend_change, mobile_change, migration_change]
+    output: security_findings
+    blocking: true
+
+  - id: qa_validation
+    agent: ai-qa-engineer
+    input: [backend_change, frontend_change, mobile_change, migration_change, feature_spec]
+    output: qa_report
+    blocking: true
+
+  - id: deploy
+    agent: ai-devops-engineer
+    input: [backend_change, frontend_change, mobile_change, migration_change, qa_report]
+    output: deployment_record
+    requires: [security_review, qa_validation]
+
+  - id: document
+    agent: ai-documentation-engineer
+    input: [architecture_spec, deployment_record]
+    output: docs_update
+
+  - id: report_metrics
+    agent: ai-analytics-manager
+    input: deployment_record
+    output: metrics_baseline
+
+on_failure:
+  notify: ai-coo
+  action: halt_and_escalate
+
+on_success:
+  notify: [ai-ceo, ai-owner-assistant]
+  emit_learning_event: true

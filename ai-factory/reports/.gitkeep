@@ -1,0 +1,3 @@
+Generated reports (learning_report_*.md, weekly ops reports, etc.) land here at runtime.
+This placeholder keeps the folder tracked in git; generated reports themselves are
+gitignored (see ai-factory/logs and ai-factory/reports rules in .gitignore).

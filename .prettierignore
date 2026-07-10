@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+.next
+coverage
+pnpm-lock.yaml
+database/backups
+ai-factory/logs
+ai-factory/reports
+*.min.js

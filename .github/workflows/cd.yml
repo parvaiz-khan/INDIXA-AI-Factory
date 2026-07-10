@@ -1,0 +1,82 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+
+concurrency:
+  group: cd-${{ github.event.inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/indixa-backend:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/indixa-backend:latest
+
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    environment: ${{ github.event.inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify rollback plan exists
+        run: |
+          test -f scripts/backup.sh || (echo "Missing backup/rollback script" && exit 1)
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd /opt/indixa-ai-factory
+            git pull origin main
+            docker compose -f docker/docker-compose.yml --env-file .env pull
+            docker compose -f docker/docker-compose.yml --env-file .env up -d --remove-orphans
+            bash database/migrations/run.sh
+
+      - name: Post-deploy healthcheck
+        run: |
+          curl -fsS --retry 5 --retry-delay 5 "${{ secrets.HEALTHCHECK_URL }}" || exit 1
+
+  rollback:
+    name: Rollback (manual trigger)
+    runs-on: ubuntu-latest
+    if: failure()
+    needs: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Notify on failure
+        run: echo "Deployment failed — trigger scripts/backup.sh restore path manually or via ops runbook."

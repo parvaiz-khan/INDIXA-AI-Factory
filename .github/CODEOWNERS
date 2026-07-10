@@ -1,0 +1,12 @@
+# Default owner
+*                       @indixa/core-team
+
+# AI Factory configuration requires CTO-level review
+/ai-factory/rules/      @indixa/tech-leads
+/ai-factory/agents/      @indixa/tech-leads
+
+# Infrastructure & security-sensitive paths
+/docker/                @indixa/devops
+/database/               @indixa/devops @indixa/dba
+/security/                @indixa/security
+/.github/workflows/       @indixa/devops

@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.pyc
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+security/policies/*.local.*
+
+# Database
+database/backups/*.sql
+database/backups/*.dump
+database/backups/*.tar
+*.sqlite
+*.sqlite3
+
+# Docker
+docker/volumes/
+docker/data/
+
+# AI Factory runtime state
+ai-factory/memory/*.db
+ai-factory/logs/*.log
+ai-factory/reports/*.generated.*
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Testing
+/testing/**/screenshots/
+/testing/**/videos/

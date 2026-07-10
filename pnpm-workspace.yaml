@@ -1,0 +1,6 @@
+packages:
+  - "apps/*"
+  - "backend/*"
+  - "owner-dashboard"
+  - "tools/*"
+  - "ai-factory/agents/*"
