@@ -1,0 +1,23 @@
+name: PR Checks - Admin
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      - name: Install pnpm
+        run: npm i -g pnpm@9
+      - name: Install dependencies
+        run: pnpm install
+      - name: Build admin app
+        working-directory: apps/admin
+        run: pnpm run build
