@@ -1,0 +1,125 @@
+// Prisma schema for INDIXA platform
+// Use `DATABASE_URL` from environment when running migrations/generate
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = []
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  phone        String?   @unique
+  name         String?
+  passwordHash String
+  isActive     Boolean   @default(true)
+  isSuspended  Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  roles        UserRole[]
+  wallets      Wallet[]
+  auditLogs    AuditLog[] @relation("actor")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+  users           UserRole[]
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model UserRole {
+  id       String @id @default(uuid())
+  user     User   @relation(fields: [userId], references: [id])
+  userId   String
+  role     Role   @relation(fields: [roleId], references: [id])
+  roleId   String
+  assignedAt DateTime @default(now())
+
+  @@unique([userId, roleId])
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  role         Role       @relation(fields: [roleId], references: [id])
+  roleId       String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  permissionId String
+
+  @@unique([roleId, permissionId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actor     User?    @relation("actor", fields: [actorId], references: [id])
+  actorId   String?
+  action    String
+  target    String?
+  details   Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  owner     User?    @relation(fields: [ownerId], references: [id])
+  ownerId   String?
+  balance   Decimal  @default("0")
+  currency  String   @default("INR")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
+}
+
+model Transaction {
+  id         String   @id @default(uuid())
+  wallet     Wallet   @relation(fields: [walletId], references: [id])
+  walletId   String
+  type       String
+  amount     Decimal
+  meta       Json?
+  createdAt  DateTime @default(now())
+}
+
+model Partner {
+  id          String   @id @default(uuid())
+  name        String
+  type        String
+  kycStatus   String   @default("pending")
+  isActive    Boolean  @default(true)
+  location    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Order {
+  id            String   @id @default(uuid())
+  type          String
+  status        String
+  customerId    String?
+  partnerId     String?
+  price         Decimal?
+  timeline      Json?
+  pickup        Json?
+  dropoff       Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
